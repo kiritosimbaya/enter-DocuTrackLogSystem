@@ -3360,7 +3360,130 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      app_settings: {
+        Row: {
+          id: number
+          notification_source_email: string | null
+        }
+        Insert: {
+          id?: number
+          notification_source_email?: string | null
+        }
+        Update: {
+          id?: number
+          notification_source_email?: string | null
+        }
+        Relationships: []
+      }
+      departments: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      documents: {
+        Row: {
+          compliance_date: string | null
+          created_at: string
+          department_id: string | null
+          dept_manager_note: string | null
+          division_chief_note: string | null
+          doc_type: string
+          document_name: string
+          endorsed_employee_id: string | null
+          gm_note: string | null
+          has_compliance_date: boolean
+          id: string
+          logged_at: string
+          notification_sent: boolean
+          notification_sent_at: string | null
+          secretary_remarks: string | null
+          updated_at: string
+        }
+        Insert: {
+          compliance_date?: string | null
+          created_at?: string
+          department_id?: string | null
+          dept_manager_note?: string | null
+          division_chief_note?: string | null
+          doc_type: string
+          document_name: string
+          endorsed_employee_id?: string | null
+          gm_note?: string | null
+          has_compliance_date?: boolean
+          id?: string
+          logged_at?: string
+          notification_sent?: boolean
+          notification_sent_at?: string | null
+          secretary_remarks?: string | null
+          updated_at?: string
+        }
+        Update: {
+          compliance_date?: string | null
+          created_at?: string
+          department_id?: string | null
+          dept_manager_note?: string | null
+          division_chief_note?: string | null
+          doc_type?: string
+          document_name?: string
+          endorsed_employee_id?: string | null
+          gm_note?: string | null
+          has_compliance_date?: boolean
+          id?: string
+          logged_at?: string
+          notification_sent?: boolean
+          notification_sent_at?: string | null
+          secretary_remarks?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documents_department_id_fkey"
+            columns: ["department_id"]
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_endorsed_employee_id_fkey"
+            columns: ["endorsed_employee_id"]
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employees: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
