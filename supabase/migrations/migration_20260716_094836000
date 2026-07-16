@@ -1,0 +1,3 @@
+delete from public.documents where document_name = 'Test Memo 001';
+delete from public.departments where name in ('Finance', 'Human Resources', 'IT Department');
+delete from public.employees where email in ('juan.delacruz@example.com', 'maria.santos@example.com');

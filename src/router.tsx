@@ -1,11 +1,24 @@
-import Index from "./pages/Index";
+import AppLayout from "./components/layout/AppLayout";
+import DocumentsPage from "./pages/documents";
+import SettingsPage from "./pages/settings";
 import NotFound from "./pages/NotFound";
 
 export const routers = [
   {
     path: "/",
-    name: "home",
-    element: <Index />,
+    element: <AppLayout />,
+    children: [
+      {
+        path: "/",
+        name: "documents",
+        element: <DocumentsPage />,
+      },
+      {
+        path: "/settings",
+        name: "settings",
+        element: <SettingsPage />,
+      },
+    ],
   },
   /* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */
   {

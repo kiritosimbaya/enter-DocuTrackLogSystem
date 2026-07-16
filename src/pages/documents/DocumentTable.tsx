@@ -1,0 +1,100 @@
+import { format } from "date-fns";
+import { ArrowDownToLine, ArrowUpFromLine, Mail, MailCheck } from "lucide-react";
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { DocumentRow } from "@/hooks/use-documents";
+
+interface DocumentTableProps {
+  documents: DocumentRow[];
+  isLoading: boolean;
+  onEdit: (doc: DocumentRow) => void;
+}
+
+const DocumentTable = ({ documents, isLoading, onEdit }: DocumentTableProps) => {
+  if (isLoading) {
+    return <p className="py-10 text-center text-sm text-muted-foreground">Loading documents...</p>;
+  }
+
+  if (documents.length === 0) {
+    return (
+      <p className="py-10 text-center text-sm text-muted-foreground">
+        No documents found. Log a new document to get started.
+      </p>
+    );
+  }
+
+  return (
+    <div className="rounded-md border">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Type</TableHead>
+            <TableHead>Document Name</TableHead>
+            <TableHead>Department</TableHead>
+            <TableHead>Date Logged</TableHead>
+            <TableHead>Endorsed To</TableHead>
+            <TableHead>Compliance Date</TableHead>
+            <TableHead>Notification</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {documents.map((doc) => (
+            <TableRow key={doc.id}>
+              <TableCell>
+                {doc.doc_type === "incoming" ? (
+                  <Badge variant="secondary" className="gap-1">
+                    <ArrowDownToLine className="h-3 w-3" /> Incoming
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="gap-1">
+                    <ArrowUpFromLine className="h-3 w-3" /> Outgoing
+                  </Badge>
+                )}
+              </TableCell>
+              <TableCell className="font-medium">{doc.document_name}</TableCell>
+              <TableCell>{doc.department?.name ?? "—"}</TableCell>
+              <TableCell>{format(new Date(doc.logged_at), "MMM d, yyyy h:mm a")}</TableCell>
+              <TableCell>{doc.endorsed_employee?.name ?? "—"}</TableCell>
+              <TableCell>
+                {doc.has_compliance_date && doc.compliance_date
+                  ? format(new Date(doc.compliance_date), "MMM d, yyyy")
+                  : "—"}
+              </TableCell>
+              <TableCell>
+                {doc.endorsed_employee ? (
+                  doc.notification_sent ? (
+                    <Badge className="gap-1 bg-emerald-600 hover:bg-emerald-600/90">
+                      <MailCheck className="h-3 w-3" /> Sent
+                    </Badge>
+                  ) : (
+                    <Badge variant="destructive" className="gap-1">
+                      <Mail className="h-3 w-3" /> Pending
+                    </Badge>
+                  )
+                ) : (
+                  <span className="text-sm text-muted-foreground">—</span>
+                )}
+              </TableCell>
+              <TableCell className="text-right">
+                <Button variant="outline" size="sm" onClick={() => onEdit(doc)}>
+                  Update
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+};
+
+export default DocumentTable;
