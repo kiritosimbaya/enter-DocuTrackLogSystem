@@ -1,6 +1,8 @@
-import { NavLink, Outlet } from "react-router-dom";
-import { FileText, Settings } from "lucide-react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { FileText, LogOut, Settings } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { clearStoredSession } from "@/hooks/use-dashboard-auth";
 
 const navItems = [
   { to: "/", label: "Document Logs", icon: FileText, end: true },
@@ -8,6 +10,13 @@ const navItems = [
 ];
 
 const AppLayout = () => {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    clearStoredSession();
+    navigate("/login", { replace: true });
+  };
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <header className="sticky top-0 z-40 border-b bg-card">
@@ -37,6 +46,10 @@ const AppLayout = () => {
                 {label}
               </NavLink>
             ))}
+            <Button variant="ghost" size="sm" className="gap-2" onClick={handleLogout}>
+              <LogOut className="h-4 w-4" />
+              Log out
+            </Button>
           </nav>
         </div>
       </header>

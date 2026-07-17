@@ -1,0 +1,11 @@
+create table public.dashboard_credentials (
+  id smallint primary key default 1,
+  username text not null default 'admin',
+  password_hash text not null,
+  updated_at timestamptz not null default now(),
+  constraint dashboard_credentials_single_row check (id = 1)
+);
+
+alter table public.dashboard_credentials enable row level security;
+-- Intentionally no policies granted to anon/authenticated roles.
+-- Only the service role (used inside edge functions) can read/write this table.

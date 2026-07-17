@@ -1,22 +1,35 @@
 import AppLayout from "./components/layout/AppLayout";
+import RequireAuth from "./components/layout/RequireAuth";
 import DocumentsPage from "./pages/documents";
 import SettingsPage from "./pages/settings";
+import LoginPage from "./pages/login";
 import NotFound from "./pages/NotFound";
 
 export const routers = [
   {
+    path: "/login",
+    name: "login",
+    element: <LoginPage />,
+  },
+  {
     path: "/",
-    element: <AppLayout />,
+    element: <RequireAuth />,
     children: [
       {
         path: "/",
-        name: "documents",
-        element: <DocumentsPage />,
-      },
-      {
-        path: "/settings",
-        name: "settings",
-        element: <SettingsPage />,
+        element: <AppLayout />,
+        children: [
+          {
+            path: "/",
+            name: "documents",
+            element: <DocumentsPage />,
+          },
+          {
+            path: "/settings",
+            name: "settings",
+            element: <SettingsPage />,
+          },
+        ],
       },
     ],
   },

@@ -3375,6 +3375,27 @@ export type Database = {
         }
         Relationships: []
       }
+      dashboard_credentials: {
+        Row: {
+          id: number
+          password_hash: string
+          updated_at: string
+          username: string
+        }
+        Insert: {
+          id?: number
+          password_hash: string
+          updated_at?: string
+          username?: string
+        }
+        Update: {
+          id?: number
+          password_hash?: string
+          updated_at?: string
+          username?: string
+        }
+        Relationships: []
+      }
       departments: {
         Row: {
           created_at: string
