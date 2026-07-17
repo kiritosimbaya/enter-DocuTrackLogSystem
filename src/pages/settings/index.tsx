@@ -1,6 +1,7 @@
 import DepartmentsManager from "./DepartmentsManager";
 import EmployeesManager from "./EmployeesManager";
 import NotificationSettings from "./NotificationSettings";
+import DataImportExport from "./DataImportExport";
 
 const SettingsPage = () => {
   return (
@@ -18,6 +19,8 @@ const SettingsPage = () => {
       </div>
 
       <NotificationSettings />
+
+      <DataImportExport />
     </div>
   );
 };

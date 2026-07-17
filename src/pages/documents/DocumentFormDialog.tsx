@@ -100,7 +100,7 @@ const DocumentFormDialog = ({ open, onOpenChange, document }: DocumentFormDialog
     const basePayload = {
       doc_type: docType,
       document_name: documentName.trim(),
-      department_id: docType === "outgoing" ? departmentId || null : null,
+      department_id: departmentId || null,
       logged_at: new Date(loggedAt).toISOString(),
     };
 
@@ -204,23 +204,21 @@ const DocumentFormDialog = ({ open, onOpenChange, document }: DocumentFormDialog
             />
           </div>
 
-          {docType === "outgoing" && (
-            <div className="space-y-2">
-              <Label>Department Origin/Receiving</Label>
-              <Select value={departmentId} onValueChange={setDepartmentId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a department" />
-                </SelectTrigger>
-                <SelectContent>
-                  {departments.map((dept) => (
-                    <SelectItem key={dept.id} value={dept.id}>
-                      {dept.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+          <div className="space-y-2">
+            <Label>{docType === "incoming" ? "Department Origin" : "Department Receiving"}</Label>
+            <Select value={departmentId} onValueChange={setDepartmentId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select a department" />
+              </SelectTrigger>
+              <SelectContent>
+                {departments.map((dept) => (
+                  <SelectItem key={dept.id} value={dept.id}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           <div className="space-y-2">
             <Label htmlFor="logged-at">Date and Time Logged</Label>
