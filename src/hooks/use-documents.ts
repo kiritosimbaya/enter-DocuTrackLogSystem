@@ -93,6 +93,22 @@ export function useUpdateDocument() {
   });
 }
 
+export function useDeleteAllDocuments() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("documents")
+        .delete()
+        .not("id", "is", null);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["documents"] });
+    },
+  });
+}
+
 export function useSendDocumentNotification() {
   const queryClient = useQueryClient();
   return useMutation({

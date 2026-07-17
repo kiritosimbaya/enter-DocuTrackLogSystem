@@ -2,6 +2,7 @@ import DepartmentsManager from "./DepartmentsManager";
 import EmployeesManager from "./EmployeesManager";
 import NotificationSettings from "./NotificationSettings";
 import DataImportExport from "./DataImportExport";
+import DangerZone from "./DangerZone";
 
 const SettingsPage = () => {
   return (
@@ -21,6 +22,8 @@ const SettingsPage = () => {
       <NotificationSettings />
 
       <DataImportExport />
+
+      <DangerZone />
     </div>
   );
 };
