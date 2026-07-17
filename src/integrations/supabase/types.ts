@@ -3393,6 +3393,37 @@ export type Database = {
         }
         Relationships: []
       }
+      document_endorsed_employees: {
+        Row: {
+          created_at: string
+          document_id: string
+          employee_id: string
+        }
+        Insert: {
+          created_at?: string
+          document_id: string
+          employee_id: string
+        }
+        Update: {
+          created_at?: string
+          document_id?: string
+          employee_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_endorsed_employees_document_id_fkey"
+            columns: ["document_id"]
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "document_endorsed_employees_employee_id_fkey"
+            columns: ["employee_id"]
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       documents: {
         Row: {
           compliance_date: string | null
@@ -3402,7 +3433,6 @@ export type Database = {
           division_chief_note: string | null
           doc_type: string
           document_name: string
-          endorsed_employee_id: string | null
           gm_note: string | null
           has_compliance_date: boolean
           id: string
@@ -3420,7 +3450,6 @@ export type Database = {
           division_chief_note?: string | null
           doc_type: string
           document_name: string
-          endorsed_employee_id?: string | null
           gm_note?: string | null
           has_compliance_date?: boolean
           id?: string
@@ -3438,7 +3467,6 @@ export type Database = {
           division_chief_note?: string | null
           doc_type?: string
           document_name?: string
-          endorsed_employee_id?: string | null
           gm_note?: string | null
           has_compliance_date?: boolean
           id?: string
@@ -3453,12 +3481,6 @@ export type Database = {
             foreignKeyName: "documents_department_id_fkey"
             columns: ["department_id"]
             referencedRelation: "departments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "documents_endorsed_employee_id_fkey"
-            columns: ["endorsed_employee_id"]
-            referencedRelation: "employees"
             referencedColumns: ["id"]
           },
         ]

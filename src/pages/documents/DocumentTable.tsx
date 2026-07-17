@@ -64,14 +64,26 @@ const DocumentTable = ({ documents, isLoading, onEdit, onDelete }: DocumentTable
               <TableCell className="font-medium">{doc.document_name}</TableCell>
               <TableCell>{doc.department?.name ?? "—"}</TableCell>
               <TableCell>{format(new Date(doc.logged_at), "MMM d, yyyy h:mm a")}</TableCell>
-              <TableCell>{doc.endorsed_employee?.name ?? "—"}</TableCell>
+              <TableCell>
+                {doc.endorsed_employees.length > 0 ? (
+                  <div className="flex flex-wrap gap-1">
+                    {doc.endorsed_employees.map((emp) => (
+                      <Badge key={emp.id} variant="secondary">
+                        {emp.name}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  "—"
+                )}
+              </TableCell>
               <TableCell>
                 {doc.has_compliance_date && doc.compliance_date
                   ? format(new Date(doc.compliance_date), "MMM d, yyyy")
                   : "—"}
               </TableCell>
               <TableCell>
-                {doc.endorsed_employee ? (
+                {doc.endorsed_employees.length > 0 ? (
                   doc.notification_sent ? (
                     <Badge className="gap-1 bg-emerald-600 hover:bg-emerald-600/90">
                       <MailCheck className="h-3 w-3" /> Sent

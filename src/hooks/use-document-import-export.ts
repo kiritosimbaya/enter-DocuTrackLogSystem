@@ -14,11 +14,21 @@ export function useExportAllDocuments() {
       const { data, error } = await supabase
         .from("documents")
         .select(
-          "*, department:department_id(id, name), endorsed_employee:endorsed_employee_id(id, name, email)"
+          "*, department:department_id(id, name), document_endorsed_employees(employee:employee_id(id, name, email))"
         )
         .order("logged_at", { ascending: false });
       if (error) throw error;
-      return data as unknown as DocumentRow[];
+      return (data ?? []).map((raw) => {
+        const { document_endorsed_employees, ...rest } = raw as typeof raw & {
+          document_endorsed_employees: { employee: { id: string; name: string; email: string } | null }[];
+        };
+        return {
+          ...rest,
+          endorsed_employees: (document_endorsed_employees ?? [])
+            .map((row) => row.employee)
+            .filter((emp): emp is { id: string; name: string; email: string } => Boolean(emp)),
+        } as unknown as DocumentRow;
+      });
     },
   });
 }
@@ -45,20 +55,17 @@ export function useImportDocuments() {
       );
 
       const newDepartmentNames = new Set<string>();
-      const newEmployees = new Map<string, { name: string; email: string }>();
+      const newEmployeeEmails = new Map<string, { name: string; email: string }>();
 
       for (const row of rows) {
         if (row.departmentName) {
           const key = row.departmentName.trim().toLowerCase();
           if (!departmentByName.has(key)) newDepartmentNames.add(row.departmentName.trim());
         }
-        if (row.endorsedEmployeeEmail) {
-          const key = row.endorsedEmployeeEmail.trim().toLowerCase();
-          if (!employeeByEmail.has(key)) {
-            newEmployees.set(key, {
-              name: row.endorsedEmployeeName?.trim() || row.endorsedEmployeeEmail.trim(),
-              email: row.endorsedEmployeeEmail.trim(),
-            });
+        for (const email of row.endorsedEmployeeEmails) {
+          const key = email.trim().toLowerCase();
+          if (!employeeByEmail.has(key) && !newEmployeeEmails.has(key)) {
+            newEmployeeEmails.set(key, { name: email.trim(), email: email.trim() });
           }
         }
       }
@@ -74,10 +81,10 @@ export function useImportDocuments() {
         }
       }
 
-      if (newEmployees.size > 0) {
+      if (newEmployeeEmails.size > 0) {
         const { data: insertedEmployees, error } = await supabase
           .from("employees")
-          .insert([...newEmployees.values()])
+          .insert([...newEmployeeEmails.values()])
           .select("id, name, email");
         if (error) throw error;
         for (const emp of insertedEmployees ?? []) {
@@ -96,20 +103,36 @@ export function useImportDocuments() {
         dept_manager_note: row.deptManagerNote,
         division_chief_note: row.divisionChiefNote,
         secretary_remarks: row.secretaryRemarks,
-        endorsed_employee_id: row.endorsedEmployeeEmail
-          ? employeeByEmail.get(row.endorsedEmployeeEmail.trim().toLowerCase()) ?? null
-          : null,
         has_compliance_date: row.hasComplianceDate,
         compliance_date: row.complianceDate,
       }));
 
       let insertedCount = 0;
       if (documentsToInsert.length > 0) {
-        const { error, count } = await supabase
+        const { data: insertedDocuments, error } = await supabase
           .from("documents")
-          .insert(documentsToInsert, { count: "exact" });
+          .insert(documentsToInsert)
+          .select("id");
         if (error) throw error;
-        insertedCount = count ?? documentsToInsert.length;
+        insertedCount = insertedDocuments?.length ?? documentsToInsert.length;
+
+        const endorsements: { document_id: string; employee_id: string }[] = [];
+        (insertedDocuments ?? []).forEach((doc, index) => {
+          const row = rows[index];
+          for (const email of row.endorsedEmployeeEmails) {
+            const employeeId = employeeByEmail.get(email.trim().toLowerCase());
+            if (employeeId) {
+              endorsements.push({ document_id: doc.id, employee_id: employeeId });
+            }
+          }
+        });
+
+        if (endorsements.length > 0) {
+          const { error: endorseError } = await supabase
+            .from("document_endorsed_employees")
+            .insert(endorsements);
+          if (endorseError) throw endorseError;
+        }
       }
 
       return { insertedCount, skipped };

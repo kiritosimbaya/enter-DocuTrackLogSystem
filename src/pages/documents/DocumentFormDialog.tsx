@@ -17,6 +17,7 @@ import {
   type DocumentRow,
   type DocType,
 } from "@/hooks/use-documents";
+import MultiEmployeeSelect from "./MultiEmployeeSelect";
 
 interface DocumentFormDialogProps {
   open: boolean;
@@ -50,7 +51,7 @@ const DocumentFormDialog = ({ open, onOpenChange, document }: DocumentFormDialog
   const [deptManagerNote, setDeptManagerNote] = useState("");
   const [divisionChiefNote, setDivisionChiefNote] = useState("");
   const [secretaryRemarks, setSecretaryRemarks] = useState("");
-  const [endorsedEmployeeId, setEndorsedEmployeeId] = useState<string>("");
+  const [endorsedEmployeeIds, setEndorsedEmployeeIds] = useState<string[]>([]);
   const [hasComplianceDate, setHasComplianceDate] = useState(false);
   const [complianceDate, setComplianceDate] = useState("");
 
@@ -65,7 +66,7 @@ const DocumentFormDialog = ({ open, onOpenChange, document }: DocumentFormDialog
       setDeptManagerNote(document.dept_manager_note ?? "");
       setDivisionChiefNote(document.division_chief_note ?? "");
       setSecretaryRemarks(document.secretary_remarks ?? "");
-      setEndorsedEmployeeId(document.endorsed_employee_id ?? "");
+      setEndorsedEmployeeIds(document.endorsed_employees.map((emp) => emp.id));
       setHasComplianceDate(document.has_compliance_date);
       setComplianceDate(document.compliance_date ?? "");
     } else {
@@ -77,7 +78,7 @@ const DocumentFormDialog = ({ open, onOpenChange, document }: DocumentFormDialog
       setDeptManagerNote("");
       setDivisionChiefNote("");
       setSecretaryRemarks("");
-      setEndorsedEmployeeId("");
+      setEndorsedEmployeeIds([]);
       setHasComplianceDate(false);
       setComplianceDate("");
     }
@@ -115,14 +116,22 @@ const DocumentFormDialog = ({ open, onOpenChange, document }: DocumentFormDialog
         return;
       }
 
-      const previousEndorsed = document?.endorsed_employee_id ?? null;
+      const previousEndorsedIds = [...(document?.endorsed_employees.map((emp) => emp.id) ?? [])].sort();
       const previousNotificationSent = document?.notification_sent ?? false;
 
-      const newEndorsedEmployeeId = showReviewFields ? endorsedEmployeeId || null : document?.endorsed_employee_id ?? null;
-      const employeeChanged = newEndorsedEmployeeId !== previousEndorsed;
+      const newEndorsedEmployeeIds = showReviewFields
+        ? endorsedEmployeeIds
+        : document?.endorsed_employees.map((emp) => emp.id) ?? [];
+      const sortedNewIds = [...newEndorsedEmployeeIds].sort();
+      const employeesChanged =
+        sortedNewIds.length !== previousEndorsedIds.length ||
+        sortedNewIds.some((id, index) => id !== previousEndorsedIds[index]);
       const shouldNotify =
-        showReviewFields && Boolean(newEndorsedEmployeeId) && (employeeChanged || !previousNotificationSent);
-      const shouldClearNotification = employeeChanged && !newEndorsedEmployeeId && previousNotificationSent;
+        showReviewFields &&
+        newEndorsedEmployeeIds.length > 0 &&
+        (employeesChanged || !previousNotificationSent);
+      const shouldClearNotification =
+        employeesChanged && newEndorsedEmployeeIds.length === 0 && previousNotificationSent;
 
       const updatePayload = {
         id: document!.id,
@@ -131,7 +140,7 @@ const DocumentFormDialog = ({ open, onOpenChange, document }: DocumentFormDialog
         dept_manager_note: showReviewFields ? deptManagerNote.trim() || null : document?.dept_manager_note ?? null,
         division_chief_note: showReviewFields ? divisionChiefNote.trim() || null : document?.division_chief_note ?? null,
         secretary_remarks: showReviewFields ? secretaryRemarks.trim() || null : document?.secretary_remarks ?? null,
-        endorsed_employee_id: newEndorsedEmployeeId,
+        endorsedEmployeeIds: showReviewFields ? newEndorsedEmployeeIds : undefined,
         has_compliance_date: showReviewFields ? hasComplianceDate : document?.has_compliance_date ?? false,
         compliance_date: showReviewFields
           ? (hasComplianceDate ? complianceDate || null : null)
@@ -148,7 +157,7 @@ const DocumentFormDialog = ({ open, onOpenChange, document }: DocumentFormDialog
       if (shouldNotify) {
         sendNotification.mutate(document!.id, {
           onSuccess: () => {
-            toast({ title: "Notification email sent to endorsed employee" });
+            toast({ title: "Notification email sent to endorsed employee(s)" });
           },
           onError: (err: unknown) => {
             toast({
@@ -276,19 +285,13 @@ const DocumentFormDialog = ({ open, onOpenChange, document }: DocumentFormDialog
               </div>
 
               <div className="space-y-2">
-                <Label>Endorsed to Employee</Label>
-                <Select value={endorsedEmployeeId} onValueChange={setEndorsedEmployeeId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select an employee" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {employees.map((emp) => (
-                      <SelectItem key={emp.id} value={emp.id}>
-                        {emp.name} ({emp.email})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label>Endorsed to Employee(s)</Label>
+                <MultiEmployeeSelect
+                  employees={employees}
+                  selectedIds={endorsedEmployeeIds}
+                  onChange={setEndorsedEmployeeIds}
+                  placeholder="Select one or more employees"
+                />
               </div>
 
               <div className="flex items-center justify-between rounded-md border p-3">

@@ -28,7 +28,7 @@ Deno.serve(async (req: Request) => {
     const { data: document, error: docError } = await supabase
       .from("documents")
       .select(
-        "id, document_name, secretary_remarks, has_compliance_date, compliance_date, endorsed_employee_id, employees:endorsed_employee_id(name, email)"
+        "id, document_name, secretary_remarks, has_compliance_date, compliance_date"
       )
       .eq("id", documentId)
       .maybeSingle();
@@ -40,9 +40,24 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const employee = document.employees as unknown as { name: string; email: string } | null;
-    if (!employee?.email) {
-      return new Response(JSON.stringify({ error: "No endorsed employee email found" }), {
+    const { data: endorsements, error: endorsedError } = await supabase
+      .from("document_endorsed_employees")
+      .select("employees:employee_id(name, email)")
+      .eq("document_id", documentId);
+
+    if (endorsedError) {
+      return new Response(JSON.stringify({ error: endorsedError.message }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const recipients = (endorsements ?? [])
+      .map((row) => row.employees as unknown as { name: string; email: string } | null)
+      .filter((emp): emp is { name: string; email: string } => Boolean(emp?.email));
+
+    if (recipients.length === 0) {
+      return new Response(JSON.stringify({ error: "No endorsed employees with an email found" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -73,9 +88,9 @@ Deno.serve(async (req: Request) => {
       ? `<p><strong>Compliance Date:</strong> ${document.compliance_date}</p>`
       : "";
 
-    const emailHtml = `
+    const buildEmailHtml = (employeeName: string) => `
       <div>
-        <p>Hello ${employee.name},</p>
+        <p>Hello ${employeeName},</p>
         <p>A document has been endorsed to you. Details below:</p>
         <p><strong>Document Name:</strong> ${document.document_name}</p>
         <p><strong>Department Secretary Remarks:</strong> ${document.secretary_remarks ?? "-"}</p>
@@ -84,27 +99,35 @@ Deno.serve(async (req: Request) => {
       </div>
     `;
 
-    const emailResponse = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: fromEmail,
-        to: [employee.email],
-        subject: `Document Endorsed: ${document.document_name}`,
-        html: emailHtml,
-      }),
-    });
+    const failedRecipients: string[] = [];
 
-    if (!emailResponse.ok) {
-      const errText = await emailResponse.text();
-      console.error("Resend API error:", emailResponse.status, errText);
-      return new Response(JSON.stringify({ error: `Failed to send email: ${errText}` }), {
-        status: 502,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+    for (const recipient of recipients) {
+      const emailResponse = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: fromEmail,
+          to: [recipient.email],
+          subject: `Document Endorsed: ${document.document_name}`,
+          html: buildEmailHtml(recipient.name),
+        }),
       });
+
+      if (!emailResponse.ok) {
+        const errText = await emailResponse.text();
+        console.error("Resend API error:", emailResponse.status, errText);
+        failedRecipients.push(recipient.email);
+      }
+    }
+
+    if (failedRecipients.length === recipients.length) {
+      return new Response(
+        JSON.stringify({ error: `Failed to send email to all recipients: ${failedRecipients.join(", ")}` }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const { error: updateError } = await supabase
@@ -119,9 +142,13 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    return new Response(JSON.stringify({ success: true }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        success: true,
+        failedRecipients: failedRecipients.length > 0 ? failedRecipients : undefined,
+      }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   } catch (err) {
     console.error("Unhandled error in send-document-notification:", err);
     return new Response(JSON.stringify({ error: (err as Error).message }), {

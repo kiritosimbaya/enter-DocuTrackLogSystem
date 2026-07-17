@@ -1,0 +1,25 @@
+-- Create join table to support multiple endorsed employees per document
+create table public.document_endorsed_employees (
+  document_id uuid not null references public.documents(id) on delete cascade,
+  employee_id uuid not null references public.employees(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (document_id, employee_id)
+);
+
+create index document_endorsed_employees_employee_idx on public.document_endorsed_employees(employee_id);
+
+alter table public.document_endorsed_employees enable row level security;
+
+create policy "Public full access to document_endorsed_employees" on public.document_endorsed_employees
+  for all using (true) with check (true);
+
+-- Migrate existing single endorsed_employee_id values into the join table
+insert into public.document_endorsed_employees (document_id, employee_id)
+select id, endorsed_employee_id from public.documents
+where endorsed_employee_id is not null
+on conflict do nothing;
+
+-- Drop the old single-employee column now that data has been migrated
+drop index if exists documents_endorsed_employee_idx;
+alter table public.documents drop constraint if exists documents_endorsed_employee_id_fkey;
+alter table public.documents drop column if exists endorsed_employee_id;

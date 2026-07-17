@@ -4,9 +4,15 @@ import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase
 
 export type DocType = "incoming" | "outgoing";
 
+export interface EndorsedEmployee {
+  id: string;
+  name: string;
+  email: string;
+}
+
 export type DocumentRow = Tables<"documents"> & {
   department: { id: string; name: string } | null;
-  endorsed_employee: { id: string; name: string; email: string } | null;
+  endorsed_employees: EndorsedEmployee[];
 };
 
 export type DocumentInsert = TablesInsert<"documents">;
@@ -20,15 +26,31 @@ export interface DocumentFilters {
   date?: string | "all";
 }
 
+const DOCUMENT_SELECT =
+  "*, department:department_id(id, name), document_endorsed_employees(employee:employee_id(id, name, email))";
+
+interface RawDocumentRow extends Tables<"documents"> {
+  department: { id: string; name: string } | null;
+  document_endorsed_employees: { employee: EndorsedEmployee | null }[] | null;
+}
+
+const normalizeDocument = (raw: RawDocumentRow): DocumentRow => {
+  const { document_endorsed_employees, ...rest } = raw;
+  return {
+    ...rest,
+    endorsed_employees: (document_endorsed_employees ?? [])
+      .map((row) => row.employee)
+      .filter((emp): emp is EndorsedEmployee => Boolean(emp)),
+  };
+};
+
 export function useDocuments(filters: DocumentFilters) {
   return useQuery({
     queryKey: ["documents", filters],
     queryFn: async () => {
       let query = supabase
         .from("documents")
-        .select(
-          "*, department:department_id(id, name), endorsed_employee:endorsed_employee_id(id, name, email)"
-        )
+        .select(DOCUMENT_SELECT)
         .order("logged_at", { ascending: false });
 
       if (filters.docType && filters.docType !== "all") {
@@ -36,9 +58,6 @@ export function useDocuments(filters: DocumentFilters) {
       }
       if (filters.departmentId && filters.departmentId !== "all") {
         query = query.eq("department_id", filters.departmentId);
-      }
-      if (filters.endorsedEmployeeId && filters.endorsedEmployeeId !== "all") {
-        query = query.eq("endorsed_employee_id", filters.endorsedEmployeeId);
       }
       if (filters.search) {
         query = query.ilike("document_name", `%${filters.search}%`);
@@ -51,7 +70,15 @@ export function useDocuments(filters: DocumentFilters) {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data as unknown as DocumentRow[];
+      let documents = (data ?? []).map((row) => normalizeDocument(row as unknown as RawDocumentRow));
+
+      if (filters.endorsedEmployeeId && filters.endorsedEmployeeId !== "all") {
+        documents = documents.filter((doc) =>
+          doc.endorsed_employees.some((emp) => emp.id === filters.endorsedEmployeeId)
+        );
+      }
+
+      return documents;
     },
   });
 }
@@ -77,7 +104,11 @@ export function useAddDocument() {
 export function useUpdateDocument() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...updates }: DocumentUpdate & { id: string }) => {
+    mutationFn: async ({
+      id,
+      endorsedEmployeeIds,
+      ...updates
+    }: DocumentUpdate & { id: string; endorsedEmployeeIds?: string[] }) => {
       const { data, error } = await supabase
         .from("documents")
         .update(updates)
@@ -85,6 +116,22 @@ export function useUpdateDocument() {
         .select()
         .single();
       if (error) throw error;
+
+      if (endorsedEmployeeIds !== undefined) {
+        const { error: deleteError } = await supabase
+          .from("document_endorsed_employees")
+          .delete()
+          .eq("document_id", id);
+        if (deleteError) throw deleteError;
+
+        if (endorsedEmployeeIds.length > 0) {
+          const { error: insertError } = await supabase
+            .from("document_endorsed_employees")
+            .insert(endorsedEmployeeIds.map((employeeId) => ({ document_id: id, employee_id: employeeId })));
+          if (insertError) throw insertError;
+        }
+      }
+
       return data;
     },
     onSuccess: () => {
