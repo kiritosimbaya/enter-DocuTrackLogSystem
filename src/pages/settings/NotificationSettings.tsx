@@ -34,7 +34,10 @@ const NotificationSettings = () => {
       <CardHeader>
         <CardTitle className="text-lg">Email Notifications</CardTitle>
         <CardDescription>
-          This address will be used as the sender for endorsement notification emails.
+          This address will be used as the sender for endorsement notification emails. It must
+          belong to a domain you have verified with your email provider (e.g. Resend) —
+          personal addresses like Gmail/Yahoo cannot be used as a sender and will cause
+          notifications to fail.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
