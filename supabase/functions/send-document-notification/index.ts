@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!resendApiKey) {
-      return new Response(JSON.stringify({ error: "Email service is not configured" }), {
+      return new Response(JSON.stringify({ error: "Email service is not configured (missing RESEND_API_KEY secret)" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -100,6 +100,7 @@ Deno.serve(async (req: Request) => {
 
     if (!emailResponse.ok) {
       const errText = await emailResponse.text();
+      console.error("Resend API error:", emailResponse.status, errText);
       return new Response(JSON.stringify({ error: `Failed to send email: ${errText}` }), {
         status: 502,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -122,6 +123,7 @@ Deno.serve(async (req: Request) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
+    console.error("Unhandled error in send-document-notification:", err);
     return new Response(JSON.stringify({ error: (err as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
