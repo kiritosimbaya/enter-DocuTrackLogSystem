@@ -1,47 +1,21 @@
 import { useState } from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { useDeleteAllDocuments } from "@/hooks/use-documents";
-
-const DELETE_PASSWORD = "ambotsaimo";
+import PasswordConfirmDialog from "@/components/PasswordConfirmDialog";
 
 const DangerZone = () => {
   const { toast } = useToast();
   const deleteAllDocuments = useDeleteAllDocuments();
   const [open, setOpen] = useState(false);
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-
-  const handleOpenChange = (nextOpen: boolean) => {
-    setOpen(nextOpen);
-    if (!nextOpen) {
-      setPassword("");
-      setError("");
-    }
-  };
 
   const handleConfirmDelete = async () => {
-    if (password !== DELETE_PASSWORD) {
-      setError("Incorrect password. Deletion was not performed.");
-      return;
-    }
-
     try {
       await deleteAllDocuments.mutateAsync();
       toast({ title: "All document logs have been deleted" });
-      handleOpenChange(false);
+      setOpen(false);
     } catch (err) {
       toast({
         title: "Failed to delete document logs",
@@ -69,47 +43,15 @@ const DangerZone = () => {
         </Button>
       </CardContent>
 
-      <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Confirm Deletion</DialogTitle>
-            <DialogDescription>
-              This will permanently delete all document logs. Departments, employees, and
-              notification settings will not be affected. Enter the deletion password to proceed.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-2">
-            <Label htmlFor="delete-password">Password</Label>
-            <Input
-              id="delete-password"
-              type="password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setError("");
-              }}
-              onKeyDown={(e) => e.key === "Enter" && handleConfirmDelete()}
-              placeholder="Enter deletion password"
-              autoFocus
-            />
-            {error && <p className="text-sm text-destructive">{error}</p>}
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={deleteAllDocuments.isPending}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleConfirmDelete}
-              disabled={deleteAllDocuments.isPending || !password}
-            >
-              {deleteAllDocuments.isPending ? "Deleting..." : "Confirm Delete"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <PasswordConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Confirm Deletion"
+        description="This will permanently delete all document logs. Departments, employees, and notification settings will not be affected. Enter the deletion password to proceed."
+        confirmLabel="Delete All"
+        isLoading={deleteAllDocuments.isPending}
+        onConfirm={handleConfirmDelete}
+      />
     </Card>
   );
 };

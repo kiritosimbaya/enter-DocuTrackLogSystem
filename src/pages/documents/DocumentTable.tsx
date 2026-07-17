@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { ArrowDownToLine, ArrowUpFromLine, Mail, MailCheck } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Mail, MailCheck, Trash2 } from "lucide-react";
 import {
   Table,
   TableHeader,
@@ -16,9 +16,10 @@ interface DocumentTableProps {
   documents: DocumentRow[];
   isLoading: boolean;
   onEdit: (doc: DocumentRow) => void;
+  onDelete: (doc: DocumentRow) => void;
 }
 
-const DocumentTable = ({ documents, isLoading, onEdit }: DocumentTableProps) => {
+const DocumentTable = ({ documents, isLoading, onEdit, onDelete }: DocumentTableProps) => {
   if (isLoading) {
     return <p className="py-10 text-center text-sm text-muted-foreground">Loading documents...</p>;
   }
@@ -85,9 +86,19 @@ const DocumentTable = ({ documents, isLoading, onEdit }: DocumentTableProps) => 
                 )}
               </TableCell>
               <TableCell className="text-right">
-                <Button variant="outline" size="sm" onClick={() => onEdit(doc)}>
-                  Update
-                </Button>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" size="sm" onClick={() => onEdit(doc)}>
+                    Update
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="text-destructive hover:text-destructive"
+                    onClick={() => onDelete(doc)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </TableCell>
             </TableRow>
           ))}
